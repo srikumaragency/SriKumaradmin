@@ -1,0 +1,521 @@
+﻿@model SKumaradmin.Models.EstimateModel
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.5/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/css/bootstrap-datepicker.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popperjs/core@2.10.2/dist/umd/popper.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <style>
+        table.dataTable thead th {
+            position: relative;
+        }
+
+            table.dataTable thead th.sorting_disabled::after {
+                content: none; /* Hide sorting icons */
+            }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 99999;
+        }
+
+        /* Modal content */
+        .modal-content {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 80%;
+            max-width: 600px;
+            max-height: 80%; /* Limit the height to 80% of viewport */
+            overflow-y: auto; /* Vertical scrollbar */
+            box-sizing: border-box;
+        }
+       .modal-footer {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--bs-modal-padding) - var(--bs-modal-footer-gap)* .5);
+    background-color: var(--bs-modal-footer-bg);
+    border-top: var(--bs-modal-footer-border-width) solid var(--bs-modal-footer-border-color);
+    border-bottom-right-radius: var(--bs-modal-inner-border-radius);
+    border-bottom-left-radius: var(--bs-modal-inner-border-radius);
+}
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #e74c3c;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        .break-word {
+    word-wrap: break-word; /* For modern browsers */
+    overflow-wrap: break-word; /* For modern browsers */
+    white-space: normal; /* Allow the text to wrap */
+}
+    </style>
+
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label for="startDate">From Date</label>
+                    <input type="text" id="startDate" class="form-control datepicker" value="@Model.FromDate?.ToString("yyyy-MM-dd")">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label for="endDate">To Date</label>
+                    <input type="text" id="endDate" class="form-control datepicker" value="@Model.ToDate?.ToString("yyyy-MM-dd")">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                <label for="fruit">Choose a Type:</label>
+                    <select class="form-control" id="typeselection" name="typeselection">
+                        <option value="-1" selected>ALL</option>
+                        <option value="0">Pending</option>
+                        <option value="1">Confirmed</option>
+                        <option value="2">Paid</option>
+                        <option value="3">Dispatched</option>
+                        <option value="4">Delivered</option>
+                        <option value="5">No Response</option>
+                        <option value="6">Dummy</option>
+                        <option value="7">Rejected</option>
+                        <option value="8">On Hold</option>
+                        <option value="9">Negotiation</option>
+                        <option value="10">Others</option>
+                         <option value="11">Print</option>
+                        <option value="12">Packed</option>
+                </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="mb-3 mt-4">
+                    <button type="submit" id="submitbutton" class="btn btn-primary btn-sm">Submit</button>
+                    <button type="button" id="export" class="btn btn-success btn-sm">Export CSV</button>
+                    @* <a href="@Url.Action("ExportCsv", "Estimate", new { FromDate = Model.FromDate, ToDate = Model.ToDate })" class="btn btn-success btn-sm">Export CSV</a> *@
+                </div>
+            </div>
+
+        </div>
+        
+        <table id="example" class="display" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Estimate</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Invoice</th>
+                    <th>Bill</th>
+                    <th>City</th>    
+                    <th>Transport</th>
+                    <th>Ordered</th>
+                    <th>Paid</th>
+                    <th>Delivered</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Data will be loaded here via AJAX -->
+            </tbody>
+        </table>
+        <div class="modal-overlay" id="confirmModal" tabindex="-1" role="dialog" aria-labelledby="confirmModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmModalLabel">Confirm Action</h5>
+                        <button type="button" id="closemodel" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="modalContent">Are you sure you want to submit this action?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" id="closemodel" class="btn btn-danger" data-dismiss="modal">No</button>
+                        <button type="button" class="btn btn-primary" id="confirmYesBtn">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-overlay fade" id="editModal" tabindex="-1" role="dialog" aria-labelledby="EditModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmModalLabel">Edit Details</h5>
+                        <button type="button" id="closeEditmodel" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-6">
+                                <label for="state" class="form-label">State</label>
+                                <input type="text" class="form-control" placeholder="Enter State" id="state" name="state">
+                            </div>
+                            <div class="mb-3 col-md-6">
+                                <label for="state" class="form-label">City</label>
+                                <input type="text" class="form-control" placeholder="Enter City" id="city" name="city">
+                            </div>
+                        </div>
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-12">
+                                <label name="estimateid" id="estimateid" style="display:none"></label>
+                                <label for="name" class="form-label">Transport</label>
+                                <textarea class="form-control" placeholder="Enter Transport" rows="2" id="pickuptextarea" name="pickuptextarea"></textarea>
+                            </div>
+                        </div>
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-12">
+                                <label for="name" class="form-label">Remark</label>
+                                <textarea class="form-control" placeholder="Enter Remark" rows="4" id="remarktextarea" name="remarktextarea" maxlength="500"></textarea>
+                            </div>
+                        </div>
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-12">
+                                <label for="name" class="form-label">ReferredBy</label>
+                                <input type="text" id="email" class="form-control">
+                            </div>
+                        </div>
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-6">
+                                <label for="state" class="form-label">Total</label>
+                                <input type="number" class="form-control" placeholder="Enter Total" id="total" name="total" disabled>
+                            </div>
+                            <div class="mb-3 col-md-6">
+                                <label for="state" class="form-label">Paid</label>
+                                <input type="number" class="form-control" placeholder="Enter Bill" id="finalbill" name="finalbill">
+                            </div>
+                        </div>
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-12">
+
+                                <label for="paymode" class="form-label">Payment Type</label>
+                                <select id="paymode" name="paymode" class="form-select">
+                                    <option value="GPay - Raga">GPay - Raga</option>
+                                    <option value="GPay - SK">GPay - SK</option>
+                                    <option value="GPay - Personal">GPay - Personal</option>
+                                    <option value="Phonepe - Raga">Phonepe - Raga</option>
+                                    <option value="Phonepe - SK">Phonepe - SK</option>
+                                    <option value="Bank - Raga">Bank - Raga</option>
+                                    <option value="Bank - Current Account">Bank - Current Account</option>
+                                    <option value="Cash" selected>Cash</option>
+                                    <option value="Others">Others</option>
+                                </select>
+                            </div>
+
+                        </div>
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-6">
+
+                                <label for="packagetype" class="form-label">Package_Type</label>
+                                <select id="packagetype" name="packagetype" class="form-select">
+                                    <option value="Video & Extra Cover">Video & Extra Cover</option>
+                                    <option value="Video & Normal Packing">Video & Normal Packing</option>
+                                    <option value="Extra Cover White Sack">Extra Cover White Sack</option>
+                                    <option value="Normal Packing" selected>Normal Packing</option>
+                                </select>
+                            </div>
+                             <div class="mb-3 col-md-6">
+                                <label for="name" class="form-label">Despatch Date</label>
+                                <input type="text" id="despatchDate" class="form-control datepicker">
+                            </div>
+
+                        </div>
+                        
+                        
+                        
+                        <div class="mb-3 row col-md-12">
+                            <div class="mb-3 col-md-6">
+
+                                <label for="option" class="form-label">Status</label>
+                                <select id="option" name="selectOption" class="form-select">
+                                    <option value="0">Pending</option>
+                                    <option value="1">Confirmed</option>
+                                    <option value="2">Paid</option>
+                                    <option value="3">Dispatched</option>
+                                    <option value="4">Delivered</option>
+                                    <option value="5">No Response</option>
+                                    <option value="6">Dummy</option>
+                                    <option value="7">Rejected</option>
+                                    <option value="8">On Hold</option>
+                                    <option value="9">Negotiation</option>
+                                    <option value="10">Others</option>
+                                    <option value="11">Print</option>
+                                    <option value="12">Packed</option>
+                                </select>
+                            </div>
+
+                        </div>
+                       
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" id="closeEditmodels" class="btn btn-danger" data-dismiss="modal">Cancel</button>&nbsp;
+                        <button type="button" class="btn btn-primary view-btn" id="confirmSubmitBtn">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Initialize date pickers
+            $('.datepicker').datepicker({
+                format: 'yyyy-mm-dd',
+                autoclose: true,
+            });
+            var data = {};
+            var table = $('#example').DataTable({
+                "lengthMenu": [
+                    [5, 10, 15, 50, 100, -1],
+                    [5, 10, 15, 50, 100, "All"]
+                ],
+                "pageLength": 10,
+                "columnDefs": [
+                    { "orderable": false, "targets": [0,10] }, // Disable sorting for the first and third columns
+                    { targets: [6], className: 'break-word' },
+                    { targets: 8, width: '65px' }
+                ],
+                "processing": true,
+                "serverSide": true,
+                "paging": true,
+                "ajax": {
+                    "url": "/Estimate/GetItems",
+                    "type": "POST",
+                    "data": function (d) {
+                        // Include custom search parameters in the data sent to the server
+                        d.startDate = $('#startDate').val();
+                        d.endDate = $('#endDate').val();
+                        d.type = $('#typeselection').val();
+                    }
+                },
+                "columns": [
+                    { "data": "custom_estimate_id",
+                        "render": function (data, type, row, meta) {
+                            var color = "color: white;font-weight: 500;background-color:#0d6efd";
+                            if (row.selectedId == "1") {
+                                color = "color: black;font-weight: 500;background-color:#FFFF00";
+                            }
+                            if (row.selectedId == "2") {
+                                color = "color: white;font-weight: 500;background-color:#39FF14";
+                            }
+                            if (row.selectedId == "3") {
+                                color = "color: white;font-weight: 500;background-color:#FF00FF";
+                            }
+                            if (row.selectedId == "4") {
+                                color = "color: white;font-weight: 500;background-color:#F5BD02";
+                            }
+                            if (row.selectedId == "5") {
+                                color = "color: white;font-weight: 500;background-color:#e34234";
+                            }
+                            if (row.selectedId == "6") {
+                                color = "color: white;font-weight: 500;background-color:#e34234";
+                            }
+                            if (row.selectedId == "7") {
+                                color = "color: white;font-weight: 500;background-color:#e34234";
+                            }
+                            if (row.selectedId == "8") {
+                                color = "color: white;font-weight: 500;background-color:Grey";
+                            }
+                            if (row.selectedId == "9") {
+                                color = "color: white;font-weight: 500;background-color:Grey";
+                            }
+                            if (row.selectedId == "10") {
+                                color = "color: white;font-weight: 500;background-color:#8b6c5c";
+                            }
+                            return `
+                                <div>
+                                    <button class="btn btn-sm open-pdf" style="${color}" id="open-pdf-button" data-name="${data}">${data}</button>
+                              </div>
+                                    `;
+                        }
+                    },
+                    { "data": "name" },
+                    { "data": "phone" },
+                    { "data": "total_price" },
+                    { "data": "finalbill" },
+                    { "data": "city" },                   
+                    { "data": "pickup"},
+                    { "data": "orderdate" },
+                    { "data": "dispatched" },
+                    { "data": "delivereddate" },
+                    {
+                        "data": null,
+                        "render": function (data, type, row, meta) {
+                            return `
+                            <div>
+                              <button class="btn btn-danger btn-sm edit-view" id="rowsubmit" data-name="${meta.row}">Edit</button>
+                            </div>
+                            `;
+                        }
+                    }
+                ]
+
+            });
+
+            // Redraw the table when the date inputs change
+            $('#submitbutton').on('click', function () {
+                $('#example_filter input').val(''); // Clear the input field
+            table.search('').draw();
+                table.draw();
+               
+            });
+
+            $('#example').on('click', '.edit-view', function () {
+                var rowIndex = $(this).data('name');
+                var rowData = table.row(rowIndex).data();
+                $('#estimateid').val(rowData.custom_estimate_id.replace('\n', ''))
+                $('#pickuptextarea').val(rowData.pickup);
+                $('#remarktextarea').val(rowData.remark);
+                $('#option').val(rowData.selectedId);
+                $('#packagetype').val(rowData.packagetype)
+                $('#state').val(rowData.state);
+                $('#city').val(rowData.city);
+                $('#finalbill').val(rowData.finalbill);
+                 $('#total').val(rowData.total_price);
+                $('#despatchDate').val(rowData.despatchDate);
+                $('#email').val(rowData.email);
+                $('#paymode').val(rowData.paymode);
+                $('#editModal').modal('show');
+            });
+            $('#closeEditmodel').click(function () {
+                $('#editModal').modal('hide');
+            });
+            $('#closeEditmodels').click(function () {
+                $('#editModal').modal('hide');
+            });
+            
+            $('#confirmSubmitBtn').click(function () {
+                data = {
+                    "custom_estimate_id": $('#estimateid').val(),
+                    "SelectedId": $('#option').val(),
+                    "state": $('#state').val(),
+                    "city": $('#city').val(),
+                    "finalbill": $('#finalbill').val(),
+                    "Remark": $('#remarktextarea').val(),
+                    "pickup": $('#pickuptextarea').val(),
+                    "despatchDate":$('#despatchDate').val(),
+                "email": $('#email').val(),
+                "paymode":$('#paymode').val(),
+                    "packagetype": $('#packagetype').val(),
+                    "total_price":$('#total').val(),
+                }
+                $('#editModal').modal('hide');
+                $('#confirmModal').modal('show');
+            });
+
+            $('#closemodel').click(function () {
+                $('#confirmModal').modal('hide');
+            });
+
+            $('#example').on('click', '.open-pdf', function () {
+                var estimateid = $(this).data('name');
+                var pdfUrl = 'https://www.srikumarcrackers.com/api/product/estimatePdf/' + estimateid+'.pdf'; // Replace with the path to your PDF file
+                window.open(pdfUrl, '_blank');
+            });
+            $('#confirmYesBtn').click(function () {
+                $('#confirmModal').modal('hide');
+                $.ajax({
+                    url: '/Estimate/UpdataData', // Endpoint in your .NET Core app
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function (response) {
+                        data = {};
+                        if (response.success) {
+                            toastr.success(response.message);
+                            table.draw();
+                        } else {
+                            toastr.error('An error occurred.');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        data = {};
+                        toastr.error('An error occurred during the AJAX request.');
+                    }
+                });
+            });
+            
+
+            $('#export').click(function () {
+                var date = new Date($('#startDate').val()); // Get current date
+                var startDate = date.toISOString();
+                var date1 = new Date($('#endDate').val()); // Get current date
+                var endDate = date1.toISOString();
+                var type = $('#typeselection').val();
+
+                // Perform AJAX POST request
+                $.ajax({
+                    url: '/Estimate/ExportCsv', // Adjust to your action URL
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    dataType: 'json',
+                    data: JSON.stringify({ FromDate: startDate, ToDate: endDate, type: type }), // Convert data to JSON format
+                    success: function (response) {
+                        if (response.success) {
+                            var filename = 'Estimate_' + getCurrentDateTime() + '.csv';
+                            var csv = response.message;
+                            var csvFile = new Blob([csv], { type: 'text/csv' });
+                            var downloadLink = document.createElement('a');
+                            downloadLink.download = filename;
+                            downloadLink.href = window.URL.createObjectURL(csvFile);
+                            downloadLink.style.display = 'none';
+                            document.body.appendChild(downloadLink);
+                            downloadLink.click();
+                            document.body.removeChild(downloadLink);
+                        } else {
+                            toastr.error('An error occurred.');
+                        }
+                        
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error submitting data:', error);
+                        // Handle error response
+                    }
+                });
+            });
+           
+        });
+        function getCurrentDateTime() {
+            var now = new Date();
+            var year = now.getFullYear();
+            var month = ('0' + (now.getMonth() + 1)).slice(-2); // Months are 0-based, so add 1
+            var day = ('0' + now.getDate()).slice(-2);
+            var hours = ('0' + now.getHours()).slice(-2);
+            var minutes = ('0' + now.getMinutes()).slice(-2);
+            var seconds = ('0' + now.getSeconds()).slice(-2);
+
+            return `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+        }
+    </script>
+</body>
+</html>
+
+

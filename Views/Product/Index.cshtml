@@ -1,0 +1,165 @@
+﻿@{
+    ViewData["Title"] = "Product Details";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.5/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/css/bootstrap-datepicker.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popperjs/core@2.10.2/dist/umd/popper.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <style>
+        .fixed-size-img {
+            width: 100%; 
+            height: 50px; 
+            object-fit: cover; 
+        }
+
+        .img-container {
+            max-width: 100px; /* Set maximum width */
+            max-height: 100px; /* Set maximum height */
+            overflow: hidden; /* Hide overflow if image is too large */
+            display: flex; /* Center image horizontally */
+            align-items: center; /* Center image vertically */
+            justify-content: center; /* Center image horizontally */
+        }
+
+            /* .img-container img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain; 
+            } */
+    </style>
+
+</head>
+<body>
+    <div style="display: flex; justify-content: flex-end;">
+  <a href="@Url.Action("AddProduct", "Product")" class="btn btn-primary">Add Product</a>
+  </div>
+  <br/>
+        <table id="example" class="display" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Code</th>
+                    <th>Name</th>
+                <th>Packing Type</th>
+                    <th>Price</th>
+                    <th>Youtube link</th>
+                     <th>Is Out Stock</th>
+                <th>Is Limit Applicable</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Data will be loaded here via AJAX -->
+            </tbody>
+        </table>
+        <div class="modal fade" id="confirmModal" tabindex="-1" role="dialog" aria-labelledby="confirmModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmModalLabel">Confirm Action</h5>
+                        <button type="button" id="closemodel" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="modalContent">Are you sure you want to submit this action?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" id="closemodel" class="btn btn-danger" data-dismiss="modal">No</button>
+                        <button type="button" class="btn btn-primary" id="confirmYesBtn">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            
+            var data = {};
+            var table = $('#example').DataTable({
+                "lengthMenu": [
+                    [5, 10, 15, 50, 100, -1],
+                    [5, 10, 15, 50, 100, "All"]
+                ],
+                "pageLength": 10,
+                "columnDefs": [
+                    { "orderable": false, "targets": [8] } // Disable sorting for the first and third columns
+                ],
+                "processing": true,
+                "serverSide": true,
+                "paging": true,
+                "ajax": {
+                    "url": "/Product/GetItems",
+                    "type": "POST",                 
+                },
+                "columnDefs": [
+                    {
+                        "targets": 0,
+                        "width": "10px" 
+                    },
+                ],
+                "columns": [
+                    { "data": "image",
+                        "render": function (data, type, row, meta) 
+                        {
+                            return '<td style="width:8%"><div class="img-container"><img class="fixed-size-img" src="https://www.srikumarcrackers.com/api/product/image/' + data + '" alt="Sample Image"></div></td>'
+                        }
+                    },
+                    { "data": "code" },
+                    { "data": "name" },
+                    { "data": "packing_type" },
+                    { "data": "price" },
+                    
+                    {
+                        "data": "youtube_icon",
+                        "render": function (data, type, row, meta) {
+                            if (data != null && data != "")
+                                return `<a href="${data}" target="_blank">Youtube Link</a>`;
+                            else
+                                return "";
+                        }
+                    },
+                    { "data": "is_out_of_stock" },
+                    { "data": "is_limit_applicable" },
+                    {
+                        "data": "code",
+                        "render": function (data, type, row, meta) {
+                            return `
+                                    <div>
+                                                       <button class="btn btn-danger btn-sm action-button" id="rowsubmit" data-id="${data}">Edit</button>
+                                    </div>
+                                    `;
+                        }
+                    }
+                ]
+
+            });
+
+            // Redraw the table when the date inputs change
+            $('#submitbutton').on('click', function () {
+                table.draw();
+            });
+            $('#example').on('click', '.action-button', function () {
+                var id = $(this).data('id'); // Get the data-id attribute
+                var url = '/Product/EditProduct/' + id; // Construct the URL for the action
+
+                // Redirect the browser to the URL
+                window.location.href = url;
+            });
+           
+        });
+
+    </script>
+</body>
+</html>

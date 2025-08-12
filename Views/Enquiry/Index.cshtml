@@ -1,0 +1,269 @@
+﻿@model SKumaradmin.Models.EstimateModel
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.5/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/css/bootstrap-datepicker.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popperjs/core@2.10.2/dist/umd/popper.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label for="startDate">From Date</label>
+                    <input type="text" id="startDate" class="form-control datepicker" value="@Model.FromDate?.ToString("yyyy-MM-dd")">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label for="endDate">To Date</label>
+                    <input type="text" id="endDate" class="form-control datepicker" value="@Model.ToDate?.ToString("yyyy-MM-dd")">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label for="fruit">Choose a Type:</label>
+                    <select class="form-control" id="typeselection" name="typeselection">
+                        <option value="-1" selected>ALL</option>
+                        <option value="0">Enquiry</option>
+                        <option value="1">Positive Lead</option>
+                        <option value="2">Booked</option>
+                        <option value="3">Call Me Later</option>
+                        <option value="4">No Response</option>
+                        <option value="5">Dummy</option>
+                        <option value="6">Fake</option>
+                        <option value="7">On Hold</option>
+                        <option value="8">Negotiation</option>
+                        <option value="9">Others</option>
+
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="mb-3 mt-4">
+                    <button type="submit" id="submitbutton" class="btn btn-primary btn-sm">Submit</button>
+                    <button type="button" id="export" class="btn btn-success btn-sm">Export CSV</button>
+                </div>
+            </div>
+
+        </div>
+
+        <table id="example" class="display" style="width:100%">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Mobile</th>
+                     <th>Enquiry On</th>
+                    <th>Remark</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Data will be loaded here via AJAX -->
+            </tbody>
+        </table>
+        <div class="modal fade" id="confirmModal" tabindex="-1" role="dialog" aria-labelledby="confirmModalLabel" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmModalLabel">Confirm Action</h5>
+                        <button type="button" id="closemodel" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="modalContent">Are you sure you want to submit this action?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" id="closemodel" class="btn btn-danger" data-dismiss="modal">No</button>
+                        <button type="button" class="btn btn-primary" id="confirmYesBtn">Yes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Initialize date pickers
+            $('.datepicker').datepicker({
+                format: 'yyyy-mm-dd',
+                autoclose: true,
+            });
+            var data = {};
+            var table = $('#example').DataTable({
+                "lengthMenu": [
+                    [5, 10, 15, 50, 100, -1],
+                    [5, 10, 15, 50, 100, "All"]
+                ],
+                "pageLength": 10,
+                "columnDefs": [
+                    { "orderable": false, "targets": [4,5] } // Disable sorting for the first and third columns
+                ],
+                "processing": true,
+                "serverSide": true,
+                "searching": true, // Ensure searching is enabled
+                "paging": true,
+                "ordering": true,
+                "ajax": {
+                    "url": "/Enquiry/GetItems",
+                    "type": "POST",
+                    "data": function (d) {
+                        // Include custom search parameters in the data sent to the server
+                        d.startDate = $('#startDate').val();
+                        d.endDate = $('#endDate').val();
+                        d.type = $('#typeselection').val();
+                    }
+                },
+                "columns": [
+                    { "data": "id" },
+                    { "data": "name" },
+                    { "data": "phone" },
+                   
+                    { "data": "createddate" },
+                    {
+                        "data": "selectedId",
+                        "render": function (data, type, row, meta) {
+                            var options = [
+                                { value: '0', text: 'Enquiry' },
+                                { value: '1', text: 'Positive Lead' },
+                                { value: '2', text: 'Booked' },
+                                { value: '3', text: 'Call Me Later' },
+                                { value: '4', text: 'No Response' },
+                                { value: '5', text: 'Dummy' },
+                                { value: '6', text: 'Fake' },
+                                { value: '7', text: 'On Hold' },
+                                { value: '8', text: 'Negotiation' },
+                                { value: '9', text: 'Others' }
+                            ];
+
+                            var optionsHtml = options.map(function (option) {
+                                var selected = data === option.value ? ' selected' : '';
+                                return `<option value="${option.value}"${selected}>${option.text}</option>`;
+                            }).join('');
+
+                            return `<select id="option${meta.row}" class="form-select">${optionsHtml}</select>`;
+                        }
+                    },
+                    {
+                        "data": null,
+                        "render": function (data, type, row, meta) {
+                            return `
+                                    <div>
+                                     <button class="btn btn-primary btn-sm view-btn" id="rowsubmit" data-name="${meta.row}">Submit</button>
+                                    </div>
+                                    `;
+                        }
+                    }
+                ]
+            });
+
+            // Redraw the table when the date inputs change
+            $('#submitbutton').on('click', function () {
+                table.draw();
+            });
+           
+            $('#example').on('click', '.view-btn', function () {
+                //var table = $('#example').DataTable();
+
+                var rowIndex = $(this).data('name');
+                var rowData = table.row(rowIndex).data();
+                var id = $('#option' + rowIndex).val();
+                data = {
+                    "custom_estimate_id": rowData.id,
+                    "SelectedId": id
+                }
+                $('#confirmModal').modal('show');
+            });
+
+            $('#closemodel').click(function () {
+                $('#confirmModal').modal('hide');
+            });
+
+            $('#confirmYesBtn').click(function () {
+                $('#confirmModal').modal('hide');
+                $.ajax({
+                    url: '/Enquiry/UpdataData', // Endpoint in your .NET Core app
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function (response) {
+                        data = {};
+                        if (response.success) {
+                            toastr.success(response.message);
+                        } else {
+                            toastr.error('An error occurred.');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        data = {};
+                        toastr.error('An error occurred during the AJAX request.');
+                    }
+                });
+            });
+            $('#export').click(function () {
+                var date = new Date($('#startDate').val()); // Get current date
+                var startDate = date.toISOString();
+                var date1 = new Date($('#endDate').val()); // Get current date
+                var endDate = date1.toISOString();
+                var type = $('#typeselection').val();
+
+                // Perform AJAX POST request
+                $.ajax({
+                    url: '/Enquiry/ExportCsv', // Adjust to your action URL
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    dataType: 'json',
+                    data: JSON.stringify({ FromDate: startDate, ToDate: endDate,type:type }), // Convert data to JSON format
+                    success: function (response) {
+                        if (response.success) {
+                            var filename = 'Enquiry_' + getCurrentDateTime() + '.csv';
+                            var csv = response.message;
+                            var csvFile = new Blob([csv], { type: 'text/csv' });
+                            var downloadLink = document.createElement('a');
+                            downloadLink.download = filename;
+                            downloadLink.href = window.URL.createObjectURL(csvFile);
+                            downloadLink.style.display = 'none';
+                            document.body.appendChild(downloadLink);
+                            downloadLink.click();
+                            document.body.removeChild(downloadLink);
+                        } else {
+                            toastr.error('An error occurred.');
+                        }
+
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error submitting data:', error);
+                        // Handle error response
+                    }
+                });
+            });
+        });
+        function getCurrentDateTime() {
+            var now = new Date();
+            var year = now.getFullYear();
+            var month = ('0' + (now.getMonth() + 1)).slice(-2); // Months are 0-based, so add 1
+            var day = ('0' + now.getDate()).slice(-2);
+            var hours = ('0' + now.getHours()).slice(-2);
+            var minutes = ('0' + now.getMinutes()).slice(-2);
+            var seconds = ('0' + now.getSeconds()).slice(-2);
+
+            return `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+        }
+    </script>
+</body>
+</html>
+
+

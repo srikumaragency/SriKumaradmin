@@ -1,0 +1,5 @@
+# Ignore build outputs
+obj/
+bin/
+*.pubxml
+*.user
